@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Şeyma & Hikmet — Galeri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Great+Vibes&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FBF3EC; --paper:#FFFCF9;
+    --burgundy:#7A2E38; --burgundy-dark:#5C1F27;
+    --blush:#E8B4B8; --gold:#C9A227;
+    --ink:#3B2A2A; --ink-soft:#6b5555;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;font-family:'Poppins',sans-serif;color:var(--ink);
+    background:
+      radial-gradient(circle at 15% 10%, rgba(232,180,184,0.3), transparent 40%),
+      radial-gradient(circle at 85% 95%, rgba(201,162,39,0.15), transparent 45%),
+      var(--cream);
+    min-height:100vh;
+  }
+  header{
+    text-align:center;padding:34px 16px 10px;
+  }
+  header .eyebrow{letter-spacing:3px;text-transform:uppercase;font-size:11px;color:var(--burgundy);font-weight:600;}
+  header h1{font-family:'Great Vibes',cursive;font-size:44px;color:var(--burgundy-dark);margin:2px 0 0;}
+  header p{font-family:'Playfair Display',serif;font-style:italic;color:var(--ink-soft);font-size:14px;margin:2px 0 0;}
+
+  .wrap{max-width:480px;margin:0 auto;padding:18px 18px 60px;}
+
+  /* ---- Auth card ---- */
+  .auth-card{
+    background:var(--paper);border-radius:24px;padding:30px 24px;
+    box-shadow:0 16px 40px rgba(122,46,56,0.14);
+    border:1px solid rgba(201,162,39,0.25);
+    text-align:center;
+  }
+  .lock{font-size:34px;margin-bottom:6px;}
+  .auth-card h2{font-family:'Playfair Display',serif;font-size:19px;margin:0 0 6px;color:var(--burgundy-dark);}
+  .auth-card p{font-size:13.5px;color:var(--ink-soft);margin:0 0 18px;line-height:1.55;}
+  input[type=password], input[type=text]{
+    width:100%;padding:13px 14px;border-radius:12px;border:1.5px solid rgba(122,46,56,0.25);
+    font-size:15px;margin-bottom:12px;font-family:'Poppins',sans-serif;background:#fff;
+    outline:none;
+  }
+  input[type=password]:focus, input[type=text]:focus{border-color:var(--burgundy);}
+  .primary-btn{
+    width:100%;border:none;border-radius:999px;padding:14px;
+    background:linear-gradient(135deg, var(--burgundy) 0%, var(--burgundy-dark) 100%);
+    color:#fff;font-weight:600;font-size:15px;cursor:pointer;
+    box-shadow:0 10px 22px rgba(122,46,56,0.32);
+  }
+  .primary-btn:hover{transform:translateY(-1px);}
+  .auth-error{
+    background:rgba(179,38,30,0.08);color:#b3261e;border:1px solid rgba(179,38,30,0.25);
+    border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:14px;text-align:left;
+  }
+  .auth-note{
+    background:rgba(201,162,39,0.1);border:1px dashed rgba(201,162,39,0.4);
+    border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--ink-soft);margin-bottom:14px;text-align:left;
+  }
+  .link-btn{background:none;border:none;color:var(--burgundy);font-size:12.5px;text-decoration:underline;cursor:pointer;margin-top:4px;}
+
+  /* ---- Gallery ---- */
+  #galleryView{display:none;}
+  #galleryView.show{display:block;}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:8px;}
+  .toolbar .ghost{
+    border:1.5px solid var(--burgundy);color:var(--burgundy-dark);background:transparent;
+    border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:600;cursor:pointer;
+  }
+  .toolbar .ghost:hover{background:var(--burgundy);color:#fff;}
+  .grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  }
+  .grid figure{
+    margin:0;border-radius:14px;overflow:hidden;background:#111;
+    box-shadow:0 6px 16px rgba(0,0,0,0.15);position:relative;aspect-ratio:1/1;
+  }
+  .grid img, .grid video{width:100%;height:100%;object-fit:cover;display:block;}
+  .empty-state, .load-state, .err-state{
+    text-align:center;padding:40px 16px;color:var(--ink-soft);font-size:14px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Düğün Galerisi</div>
+  <h1>Şeyma & Hikmet</h1>
+  <p>Misafirlerimizin paylaştığı anılar</p>
+</header>
+
+<div class="wrap">
+
+  <!-- AUTH: step 1 - old password -->
+  <div class="auth-card" id="stepOldPass">
+    <div class="lock">🔐</div>
+    <h2>Galeriye Giriş</h2>
+    <p>Devam etmek için galeri şifrenizi girin.</p>
+    <div class="auth-error" id="oldPassError" style="display:none;"></div>
+    <input type="password" id="oldPassInput" placeholder="Şifre">
+    <button class="primary-btn" id="oldPassBtn">Giriş Yap</button>
+  </div>
+
+  <!-- AUTH: step 2 - force new password after old one is used -->
+  <div class="auth-card" id="stepNewPass" style="display:none;">
+    <div class="lock">🌸</div>
+    <h2>Yeni Şifre Oluşturun</h2>
+    <p>Geçici şifreniz artık kullanılamaz. Bundan sonra kullanacağınız kendi şifrenizi belirleyin.</p>
+    <input type="password" id="newPass1" placeholder="Yeni şifre">
+    <input type="password" id="newPass2" placeholder="Yeni şifre (tekrar)">
+    <div class="auth-error" id="newPassError" style="display:none;"></div>
+    <button class="primary-btn" id="newPassBtn">Şifreyi Kaydet ve Giriş Yap</button>
+  </div>
+
+  <!-- AUTH: step 3 - own password login (after it's been set) -->
+  <div class="auth-card" id="stepOwnPass" style="display:none;">
+    <div class="lock">🔐</div>
+    <h2>Galeriye Giriş</h2>
+    <p>Kendi belirlediğiniz şifre ile giriş yapın.</p>
+    <div class="auth-error" id="ownPassError" style="display:none;"></div>
+    <input type="password" id="ownPassInput" placeholder="Şifre">
+    <button class="primary-btn" id="ownPassBtn">Giriş Yap</button>
+    <button class="link-btn" id="forgotBtn">Şifremi unuttum</button>
+  </div>
+
+  <!-- GALLERY -->
+  <div id="galleryView">
+    <div class="toolbar">
+      <button class="ghost" id="refreshBtn">↻ Yenile</button>
+      <button class="ghost" id="logoutBtn">Çıkış</button>
+    </div>
+    <div class="load-state" id="loadState" style="display:none;">Anılar yükleniyor... 🌷</div>
+    <div class="err-state" id="errState" style="display:none;"></div>
+    <div class="empty-state" id="emptyState" style="display:none;">Henüz paylaşılan anı yok. İlk anıyı siz bekleyin! 🤍</div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+</div>
+
+<script>
+/* ======================================================
+   AYARLAR — index.html'deki ile aynı bot bilgilerini girin
+   ====================================================== */
+const CONFIG = {
+  BOT_TOKEN: "8897536773:AAEIyIoJ9jkiX0UvkQBqJwcr-GxQLAaxzUo",
+  CHAT_ID:   "-1003726628490"
+};
+
+const OLD_PASSWORD = "203seyma16hikmet";
+const STORAGE_KEY   = "weddingGalleryPassword"; // yeni şifre burada (bu tarayıcıda) saklanır
+const SESSION_KEY   = "weddingGalleryUnlocked";
+
+const stepOldPass = document.getElementById('stepOldPass');
+const stepNewPass = document.getElementById('stepNewPass');
+const stepOwnPass = document.getElementById('stepOwnPass');
+const galleryView = document.getElementById('galleryView');
+
+function hasCustomPassword(){ return !!localStorage.getItem(STORAGE_KEY); }
+
+function showStep(step){
+  stepOldPass.style.display = 'none';
+  stepNewPass.style.display = 'none';
+  stepOwnPass.style.display = 'none';
+  galleryView.classList.remove('show');
+  step.style.display = 'block';
+}
+
+function unlockGallery(){
+  sessionStorage.setItem(SESSION_KEY, '1');
+  stepOldPass.style.display = 'none';
+  stepNewPass.style.display = 'none';
+  stepOwnPass.style.display = 'none';
+  galleryView.classList.add('show');
+  loadGallery();
+}
+
+// initial routing
+if (sessionStorage.getItem(SESSION_KEY) === '1') {
+  unlockGallery();
+} else if (hasCustomPassword()) {
+  showStep(stepOwnPass);
+} else {
+  showStep(stepOldPass);
+}
+
+// Step 1: old/temporary password -> always forces creating a new password
+document.getElementById('oldPassBtn').addEventListener('click', () => {
+  const val = document.getElementById('oldPassInput').value.trim();
+  const errEl = document.getElementById('oldPassError');
+  if (val !== OLD_PASSWORD) {
+    errEl.textContent = 'Şifre hatalı. Lütfen tekrar deneyin.';
+    errEl.style.display = 'block';
+    return;
+  }
+  errEl.style.display = 'none';
+  showStep(stepNewPass);
+});
+
+// Step 2: create new password
+document.getElementById('newPassBtn').addEventListener('click', () => {
+  const p1 = document.getElementById('newPass1').value.trim();
+  const p2 = document.getElementById('newPass2').value.trim();
+  const errEl = document.getElementById('newPassError');
+
+  if (p1.length < 4) {
+    errEl.textContent = 'Şifre en az 4 karakter olmalı.';
+    errEl.style.display = 'block';
+    return;
+  }
+  if (p1 !== p2) {
+    errEl.textContent = 'Şifreler eşleşmiyor.';
+    errEl.style.display = 'block';
+    return;
+  }
+  localStorage.setItem(STORAGE_KEY, p1);
+  errEl.style.display = 'none';
+  unlockGallery();
+});
+
+// Step 3: login with own password
+document.getElementById('ownPassBtn').addEventListener('click', () => {
+  const val = document.getElementById('ownPassInput').value.trim();
+  const stored = localStorage.getItem(STORAGE_KEY);
+  const errEl = document.getElementById('ownPassError');
+  if (val !== stored) {
+    errEl.textContent = 'Şifre hatalı. Lütfen tekrar deneyin.';
+    errEl.style.display = 'block';
+    return;
+  }
+  errEl.style.display = 'none';
+  unlockGallery();
+});
+
+document.getElementById('forgotBtn').addEventListener('click', () => {
+  if (confirm('Bu cihazdaki kayıtlı şifre silinsin ve geçici şifre ile tekrar mı başlansın?')) {
+    localStorage.removeItem(STORAGE_KEY);
+    showStep(stepOldPass);
+  }
+});
+
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  sessionStorage.removeItem(SESSION_KEY);
+  showStep(hasCustomPassword() ? stepOwnPass : stepOldPass);
+});
+
+document.getElementById('refreshBtn').addEventListener('click', loadGallery);
+
+/* ---------- Gallery loading from Telegram ---------- */
+const gridEl = document.getElementById('grid');
+const loadState = document.getElementById('loadState');
+const errState  = document.getElementById('errState');
+const emptyState = document.getElementById('emptyState');
+
+async function loadGallery(){
+  if (CONFIG.BOT_TOKEN.includes('BURAYA') || CONFIG.CHAT_ID.includes('BURAYA')) {
+    errState.textContent = 'Site henüz kurulmadı: BOT_TOKEN ve CHAT_ID tanımlanmalı.';
+    errState.style.display = 'block';
+    return;
+  }
+
+  gridEl.innerHTML = '';
+  emptyState.style.display = 'none';
+  errState.style.display = 'none';
+  loadState.style.display = 'block';
+
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${CONFIG.BOT_TOKEN}/getUpdates?limit=100`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.description || 'Telegram hata verdi');
+
+    const chatIdStr = String(CONFIG.CHAT_ID);
+    const items = [];
+
+    for (const update of data.result) {
+      const msg = update.message || update.channel_post;
+      if (!msg) continue;
+      if (String(msg.chat.id) !== chatIdStr) continue;
+
+      if (msg.photo && msg.photo.length) {
+        const best = msg.photo[msg.photo.length - 1];
+        items.push({ type: 'photo', file_id: best.file_id, date: msg.date });
+      } else if (msg.video) {
+        items.push({ type: 'video', file_id: msg.video.file_id, date: msg.date });
+      }
+    }
+
+    items.sort((a, b) => b.date - a.date);
+
+    loadState.style.display = 'none';
+
+    if (items.length === 0) {
+      emptyState.style.display = 'block';
+      return;
+    }
+
+    for (const item of items) {
+      const fig = document.createElement('figure');
+      fig.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;">yükleniyor...</div>`;
+      gridEl.appendChild(fig);
+      renderItem(item, fig);
+    }
+  } catch (err) {
+    loadState.style.display = 'none';
+    errState.textContent = 'Anılar yüklenemedi: ' + err.message;
+    errState.style.display = 'block';
+  }
+}
+
+async function renderItem(item, fig){
+  try {
+    const fileRes = await fetch(`https://api.telegram.org/bot${CONFIG.BOT_TOKEN}/getFile?file_id=${item.file_id}`);
+    const fileData = await fileRes.json();
+    if (!fileData.ok) throw new Error('dosya alınamadı');
+    const url = `https://api.telegram.org/file/bot${CONFIG.BOT_TOKEN}/${fileData.result.file_path}`;
+
+    fig.innerHTML = '';
+    if (item.type === 'video') {
+      const v = document.createElement('video');
+      v.src = url; v.controls = true; v.muted = true; v.playsInline = true;
+      fig.appendChild(v);
+    } else {
+      const img = document.createElement('img');
+      img.src = url; img.loading = 'lazy';
+      fig.appendChild(img);
+    }
+  } catch (e) {
+    fig.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;text-align:center;padding:6px;">yüklenemedi</div>`;
+  }
+}
+</script>
+</body>
+</html>
